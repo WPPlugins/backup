@@ -518,6 +518,7 @@ class SGBackup implements SGIBackupDelegate
 		@unlink(SG_BACKUP_DIRECTORY.SG_STATE_FILE_NAME);
 		@unlink(SG_BACKUP_DIRECTORY.SG_RELOADER_STATE_FILE_NAME);
 		@unlink(SG_PING_FILE_PATH);
+		SGConfig::set("SG_CUSTOM_BACKUP_NAME", '');
 	}
 
 	private function cleanUp()
@@ -531,7 +532,7 @@ class SGBackup implements SGIBackupDelegate
 	private function getBackupFileName()
 	{
 		if (SGConfig::get("SG_CUSTOM_BACKUP_NAME"))  {
-			return SGConfig::get("SG_CUSTOM_BACKUP_NAME");
+			return backupGuardRemoveSlashes(SGConfig::get("SG_CUSTOM_BACKUP_NAME"));
 		}
 
 		$sgBackupPrefix = SG_BACKUP_FILE_NAME_DEFAULT_PREFIX;
@@ -553,7 +554,7 @@ class SGBackup implements SGIBackupDelegate
 		}
 
 		//create backup folder
-		if (!@mkdir($backupPath))
+		if (!file_exists($backupPath) && !@mkdir($backupPath))
 		{
 			throw new SGExceptionMethodNotAllowed('Cannot create folder: '.$backupPath);
 		}
@@ -731,6 +732,7 @@ class SGBackup implements SGIBackupDelegate
 			if($restoreFiles != NULL) {
 				$this->restoreFiles = $restoreFiles;
 			}
+			$backupName = backupGuardRemoveSlashes($backupName);
 			$this->prepareForRestore($backupName);
 
 			if ($this->state && ($this->state->getAction() == SG_STATE_ACTION_RESTORING_DATABASE || $this->state->getAction() == SG_STATE_ACTION_MIGRATING_DATABASE)) {
@@ -1358,20 +1360,37 @@ class SGBackup implements SGIBackupDelegate
 	public static function download($filename, $type)
 	{
 		$backupDirectory = SG_BACKUP_DIRECTORY.$filename.'/';
+		$backupName = $filename;
+		$downloadViaPhp = SGConfig::get('SG_DOWNLOAD_VIA_PHP');
 
 		switch ($type)
 		{
 			case SG_BACKUP_DOWNLOAD_TYPE_SGBP:
 				$filename .= '.sgbp';
-				backupGuardDownloadFileSymlink($backupDirectory, $filename);
+				if ($downloadViaPhp) {
+					backupGuardDownloadViaPhp($backupName, $filename);
+				}
+				else {
+					backupGuardDownloadFileSymlink($backupDirectory, $filename);
+				}
 				break;
 			case SG_BACKUP_DOWNLOAD_TYPE_BACKUP_LOG:
 				$filename .= '_backup.log';
-				backupGuardDownloadFile($backupDirectory.$filename, 'text/plain');
+				if ($downloadViaPhp) {
+					backupGuardDownloadViaPhp($backupName, $filename);
+				}
+				else {
+					backupGuardDownloadFile($backupDirectory.$filename, 'text/plain');
+				}
 				break;
 			case SG_BACKUP_DOWNLOAD_TYPE_RESTORE_LOG:
 				$filename .= '_restore.log';
-				backupGuardDownloadFile($backupDirectory.$filename, 'text/plain');
+				if ($downloadViaPhp) {
+					backupGuardDownloadViaPhp($backupName, $filename);
+				}
+				else {
+					backupGuardDownloadFile($backupDirectory.$filename, 'text/plain');
+				}
 				break;
 		}
 

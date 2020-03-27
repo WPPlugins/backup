@@ -1,9 +1,10 @@
 <?php
+
 /**
  * Plugin Name:       Backup
  * Plugin URI:        https://backup-guard.com/products/backup-wordpress
  * Description:       Backup Guard is the most complete site backup and restore plugin. We offer the easiest way to backup, restore or migrate your site. You can backup your files, database or both.
- * Version:           1.2.0
+ * Version:           1.2.5
  * Author:            BackupGuard
  * Author URI:        https://backup-guard.com/products/backup-wordpress
  * License:           GPL-2.0+
@@ -15,7 +16,7 @@ if (function_exists('activate_backup_guard')) {
 }
 
 if (!defined('SG_BACKUP_GUARD_VERSION')) {
-	define('SG_BACKUP_GUARD_VERSION', '1.2.0');
+	define('SG_BACKUP_GUARD_VERSION', '1.2.5');
 }
 
 if (!defined('SG_BACKUP_GUARD_MAIN_FILE')) {
