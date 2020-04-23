@@ -1120,6 +1120,32 @@ class SGBackup implements SGIBackupDelegate
 		}
 		return (int)$res[0]['status'];
 	}
+	
+	public static function deleteActionById($actionId)
+	{
+		$sgdb = SGDatabase::getInstance();
+		$res = $sgdb->query('DELETE FROM '.SG_ACTION_TABLE_NAME.' WHERE id=%d', array($actionId));
+		
+		return $res;
+	}
+	
+	public static function cleanRunningActions($runningActions)
+	{
+		if (empty($runningActions)) {
+			return false;
+		}
+		foreach ($runningActions as $action) {
+			if (empty($action)) {
+				continue;
+			}
+			if ($action['status'] == SG_ACTION_STATUS_IN_PROGRESS_FILES) {
+				$id = $action['id'];
+				SGBackup::deleteActionById($id);
+			}
+		}
+		
+		return true;
+	}
 
 	public static function getRunningActions()
 	{
