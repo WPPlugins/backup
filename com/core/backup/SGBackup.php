@@ -712,7 +712,9 @@ class SGBackup implements SGIBackupDelegate
 		
 		SGBackupLog::write('Total duration: '.backupGuardFormattedDuration($this->actionStartTs, time()));
 		SGBackupLog::write('Memory pick usage: '.(memory_get_peak_usage(true)/1024/1024).'MB');
-		SGBackupLog::write('CPU usage: '.implode(' / ', sys_getloadavg()));
+		if (function_exists('sys_getloadavg')) {
+			SGBackupLog::write('CPU usage: '.implode(' / ', sys_getloadavg()));
+		}
 
 		$archiveSizeInBytes = backupGuardRealFilesize($this->filesBackupPath);
 		$archiveSize = convertToReadableSize($archiveSizeInBytes);
@@ -874,7 +876,9 @@ class SGBackup implements SGIBackupDelegate
 		}
 
 		SGBackupLog::write('Memory pick usage: '.(memory_get_peak_usage(true)/1024/1024).'MB');
-		SGBackupLog::write('CPU usage: '.implode(' / ', sys_getloadavg()));
+		if (function_exists('sys_getloadavg')) {
+			SGBackupLog::write('CPU usage: '.implode(' / ', sys_getloadavg()));
+		}
 		SGBackupLog::write('Total duration: '.backupGuardFormattedDuration($this->actionStartTs, time()));
 
 		$this->cleanUp();
