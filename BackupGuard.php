@@ -437,7 +437,15 @@ function backup_guard_register_ajax_callbacks()
 		add_action('wp_ajax_backup_guard_storeSurveyResult', 'backup_guard_store_survey_result');
 		add_action('wp_ajax_backup_guard_reviewDontShow', 'backup_guard_review_dont_show');
 		add_action('wp_ajax_backup_guard_review_later', 'backup_guard_review_later');
+		add_action('wp_ajax_backup_guard_closeFreeBanner', 'closeFreeBanner');
 	}
+}
+
+function closeFreeBanner()
+{
+    check_ajax_referer('backupGuardAjaxNonce', 'token');
+	SGConfig::set('SG_CLOSE_FREE_BANNER', 1);
+	wp_die();
 }
 
 function backup_guard_review_dont_show()
