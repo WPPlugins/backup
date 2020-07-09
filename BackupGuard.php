@@ -739,26 +739,32 @@ function backup_guard_schedule_action($id)
 	require_once(SG_PUBLIC_PATH.'cron/sg_backup.php');
 }
 
-//load pro plugin updater
-$pluginCapabilities = backupGuardGetCapabilities();
-if ($pluginCapabilities != BACKUP_GUARD_CAPABILITIES_FREE) {
-	require_once(dirname(__FILE__).'/plugin-update-checker/plugin-update-checker.php');
-	require_once(dirname(__FILE__).'/plugin-update-checker/Puc/v4/Utils.php');
-	require_once(SG_LIB_PATH.'SGAuthClient.php');
+function sgBackupAdminInit() {
+    //load pro plugin updater
+    $pluginCapabilities = backupGuardGetCapabilities();
+    $isLoggedIn = is_user_logged_in();
 
-	$licenseKey = SGConfig::get('SG_LICENSE_KEY');
+    if ($pluginCapabilities != BACKUP_GUARD_CAPABILITIES_FREE && $isLoggedIn) {
+        require_once(dirname(__FILE__).'/plugin-update-checker/plugin-update-checker.php');
+        require_once(dirname(__FILE__).'/plugin-update-checker/Puc/v4/Utils.php');
+        require_once(SG_LIB_PATH.'SGAuthClient.php');
 
-	$updateChecker = Puc_v4_Factory::buildUpdateChecker(
-		BackupGuard\Config::URL.'/products/details/'.$licenseKey,
-		SG_BACKUP_GUARD_MAIN_FILE,
-		SG_PRODUCT_IDENTIFIER
-	);
+        $licenseKey = SGConfig::get('SG_LICENSE_KEY');
 
-	$updateChecker->addHttpRequestArgFilter(array(
-		SGAuthClient::getInstance(),
-		'filterUpdateChecks'
-	));
+        $updateChecker = Puc_v4_Factory::buildUpdateChecker(
+            BackupGuard\Config::URL.'/products/details/'.$licenseKey,
+            SG_BACKUP_GUARD_MAIN_FILE,
+            SG_PRODUCT_IDENTIFIER
+        );
+
+        $updateChecker->addHttpRequestArgFilter(array(
+            SGAuthClient::getInstance(),
+            'filterUpdateChecks'
+        ));
+    }
 }
+
+add_action('admin_init', 'sgBackupAdminInit');
 
 if (SGBoot::isFeatureAvailable('ALERT_BEFORE_UPDATE')) {
 	add_filter('upgrader_pre_download', 'backupGuardOnBeforeUpdateDownload', 10, 3);
