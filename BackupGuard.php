@@ -281,7 +281,7 @@ function enqueue_backup_guard_scripts($hook)
 	}
 	echo 'SG_AJAX_REQUEST_FREQUENCY = "'.$sgAjaxRequestFrequency.'";';
 	echo 'function getAjaxUrl(url) {'.
-		'if (url==="cloudDropbox" || url==="cloudGdrive" || url==="cloudOneDrive") return "'.admin_url('admin-post.php?action=backup_guard_').'"+url;'.
+		'if (url==="cloudDropbox" || url==="cloudGdrive" || url==="cloudOneDrive") return "'.admin_url('admin-post.php?action=backup_guard_').'"+url+"&token='.wp_create_nonce('backupGuardAjaxNonce').'";'.
 		'return "'.admin_url('admin-ajax.php').'";}</script>';
 
 	wp_enqueue_media();
@@ -337,7 +337,9 @@ function backup_guard_create_schedule()
 function backup_guard_get_manual_modal()
 {
 	check_ajax_referer('backupGuardAjaxNonce', 'token');
-	require_once(SG_PUBLIC_AJAX_PATH.'modalManualBackup.php');
+	if (is_admin()) {
+		require_once(SG_PUBLIC_AJAX_PATH.'modalManualBackup.php');
+    }
 	exit();
 }
 
@@ -510,6 +512,7 @@ function backup_guard_cloud_oneDrive()
 
 function backup_guard_import_key_file()
 {
+	check_ajax_referer('backupGuardAjaxNonce', 'token');
 	require_once(SG_PUBLIC_AJAX_PATH.'importKeyFile.php');
 }
 
@@ -573,6 +576,7 @@ function backup_guard_check_restore_creation()
 
 function backup_guard_cloud_dropbox()
 {
+	check_ajax_referer('backupGuardAjaxNonce', 'token');
 	require_once(SG_PUBLIC_AJAX_PATH.'cloudDropbox.php');
 }
 
@@ -583,11 +587,13 @@ function backup_guard_cloud_ftp()
 
 function backup_guard_cloud_amazon()
 {
+	check_ajax_referer('backupGuardAjaxNonce', 'token');
 	require_once(SG_PUBLIC_AJAX_PATH.'cloudAmazon.php');
 }
 
 function backup_guard_cloud_gdrive()
 {
+	check_ajax_referer('backupGuardAjaxNonce', 'token');
 	require_once(SG_PUBLIC_AJAX_PATH.'cloudGdrive.php');
 }
 
@@ -621,6 +627,7 @@ function backup_guard_get_running_actions()
 
 function backup_guard_get_import_backup()
 {
+	check_ajax_referer('backupGuardAjaxNonce', 'token');
 	require_once(SG_PUBLIC_AJAX_PATH.'importBackup.php');
 }
 
