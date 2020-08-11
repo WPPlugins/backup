@@ -347,7 +347,7 @@ function backupGuardSymlinksCleanup($dir)
 			}
 		}
 	}
-	else {
+	else if (file_exists($dir)) {
 		@unlink($dir);
 	}
 	return;
@@ -628,7 +628,7 @@ function backupGuardGetBackupTablesHTML($defaultChecked = false){
 	<div class="checkbox">
 		<label for="custombackupdb-chbx">
 			<input type="checkbox" class="sg-custom-option" name="backupDatabase" id="custombackupdb-chbx"  <?php echo $defaultChecked?'checked':'' ?>>
-			<?php _backupGuardT('Backup database'); ?>
+            <span class="sg-checkbox-label-text"><?php _backupGuardT('Backup database'); ?></span>
 		</label>
 		<div class="col-md-12 sg-checkbox sg-backup-db-options">
 			<div class="checkbox">
@@ -650,7 +650,7 @@ function backupGuardGetBackupTablesHTML($defaultChecked = false){
 						<div class="checkbox">
 							<label for="<?php echo $table['name']?>">
 								<input type="checkbox" name="table[]" current="<?php echo $table['current'] ?>" <?php echo $table['disabled'] ?> id="<?php echo $table['name']?>" value="<?php echo $table['name'];?>">
-								<?php echo basename($table['name']);?>
+                                <span class="sg-checkbox-label-text"><?php echo basename($table['name']);?></span>
 								<?php if($table['disabled']) {?>
 									<span class="sg-disableText"><?php _backupGuardT('(excluded from settings)') ?></span>
 								<?php } ?>

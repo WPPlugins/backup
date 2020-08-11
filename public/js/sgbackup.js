@@ -151,10 +151,10 @@ sgBackup.toggleMultiDeleteButton = function() {
 	var target = jQuery('#sg-delete-multi-backups');
 
 	if (numberOfChoosenBackups > 0) {
-		target.show();
+        target.removeAttr('disabled');
 	}
 	else {
-		target.hide();
+        target.attr('disabled','disabled');
 	}
 };
 

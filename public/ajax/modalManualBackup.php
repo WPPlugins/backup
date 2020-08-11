@@ -44,7 +44,7 @@
 							<div class="checkbox sg-no-padding-top">
 								<label for="custombackupfiles-chbx">
 									<input type="checkbox" class="sg-custom-option" name="backupFiles" id="custombackupfiles-chbx">
-									<?php _backupGuardT('Backup files'); ?>
+                                    <span class="sg-checkbox-label-text"><?php _backupGuardT('Backup files'); ?></span>
 								</label>
 								<!--Files-->
 								<div class="col-md-12 sg-checkbox sg-custom-backup-files">
@@ -52,7 +52,7 @@
 										<div class="checkbox">
 											<label for="<?php echo 'sg'.$directory?>">
 												<input type="checkbox" name="directory[]" id="<?php echo 'sg'.$directory;?>" value="<?php echo $directory;?>">
-												<?php echo basename($directory);?>
+                                                <span class="sg-checkbox-label-text"><?php echo basename($directory);?></span>
 											</label>
 										</div>
 									<?php endforeach;?>
@@ -65,7 +65,7 @@
 							<div class="checkbox sg-no-padding-top">
 								<label for="custombackupcloud-chbx">
 									<input type="checkbox" name="backupCloud" id="custombackupcloud-chbx">
-									<?php _backupGuardT('Upload to cloud'); ?>
+                                    <span class="sg-checkbox-label-text"><?php _backupGuardT('Upload to cloud'); ?></span>
 								</label>
 								<!--Storages-->
 								<div class="col-md-12 sg-checkbox sg-custom-backup-cloud">
@@ -73,7 +73,7 @@
 										<div class="checkbox">
 											<label for="cloud-ftp" <?php echo empty($ftp)?'data-toggle="tooltip" data-placement="right" title="'._backupGuardT('FTP is not active.',true).'"':''?>>
 												<input type="checkbox" name="backupStorages[]" id="cloud-ftp" value="<?php echo SG_STORAGE_FTP ?>" <?php echo empty($ftp)?'disabled="disabled"':''?>>
-												<?php echo 'FTP' ?>
+                                                <span class="sg-checkbox-label-text"><?php echo 'FTP' ?></span>
 											</label>
 										</div>
 									<?php endif; ?>
@@ -82,7 +82,7 @@
 											<label for="cloud-dropbox" <?php echo empty($dropbox)?'data-toggle="tooltip" data-placement="right" title="'._backupGuardT('Dropbox is not active.',true).'"':''?>>
 												<input type="checkbox" name="backupStorages[]" id="cloud-dropbox" value="<?php echo SG_STORAGE_DROPBOX ?>"
 													<?php echo empty($dropbox)?'disabled="disabled"':''?>>
-												<?php echo 'Dropbox' ?>
+                                                <span class="sg-checkbox-label-text"><?php echo 'Dropbox' ?></span>
 											</label>
 										</div>
 									<?php endif; ?>
@@ -91,7 +91,7 @@
 											<label for="cloud-gdrive" <?php echo empty($gdrive)?'data-toggle="tooltip" data-placement="right" title="'._backupGuardT('Google Drive is not active.',true).'"':''?>>
 												<input type="checkbox" name="backupStorages[]" id="cloud-gdrive" value="<?php echo SG_STORAGE_GOOGLE_DRIVE?>"
 													<?php echo empty($gdrive)?'disabled="disabled"':''?>>
-												<?php echo 'Google Drive' ?>
+                                                <span class="sg-checkbox-label-text"><?php echo 'Google Drive' ?></span>
 											</label>
 										</div>
 									<?php endif; ?>
@@ -100,7 +100,7 @@
 											<label for="cloud-amazon" <?php echo empty($amazon)?'data-toggle="tooltip" data-placement="right" title="'._backupGuardT((backupGuardIsAccountGold()? 'Amazon ':'').'S3 is not active.',true).'"':''?>>
 												<input type="checkbox" name="backupStorages[]" id="cloud-amazon" value="<?php echo SG_STORAGE_AMAZON?>"
 													<?php echo empty($amazon)?'disabled="disabled"':''?>>
-												<?php echo (backupGuardIsAccountGold()? 'Amazon ':'').'S3' ?>
+                                                <span class="sg-checkbox-label-text"><?php echo (backupGuardIsAccountGold()? 'Amazon ':'').'S3' ?></span>
 											</label>
 										</div>
 									<?php endif; ?>
@@ -108,7 +108,7 @@
 										<div class="checkbox">
 											<label for="cloud-one-drive" <?php echo empty($oneDrive)?'data-toggle="tooltip" data-placement="right" title="'._backupGuardT('One Drive is not active.', true).'"':''?>>
 												<input type="checkbox" name="backupStorages[]" id="cloud-one-drive" value="<?php echo SG_STORAGE_ONE_DRIVE?>" <?php echo empty($oneDrive)?'disabled="disabled"':''?>>
-												<?php echo 'One Drive' ?>
+                                                <span class="sg-checkbox-label-text"><?php echo 'One Drive' ?></span>
 											</label>
 										</div>
 									<?php endif;?>
@@ -121,7 +121,7 @@
 							<div class="checkbox">
 								<label for="background-chbx">
 									<input type="checkbox" name="backgroundMode" id="background-chbx">
-									<?php _backupGuardT('Background mode'); ?>
+                                    <span class="sg-checkbox-label-text"><?php _backupGuardT('Background mode'); ?></span>
 								</label>
 							</div>
 						<?php endif; ?>
