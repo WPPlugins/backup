@@ -1,0 +1,594 @@
+<div class="jb-migration">
+
+    <!-- Header -->
+    <div class="jb-migration-head">
+        <div>
+            <h2 class="jb-migration-title">{{ lang.t('Website Migration Wizard') }}</h2>
+            <p class="jb-migration-sub">{{ lang.t('Move your site between hosts without downloading or uploading a single backup file.') }}</p>
+        </div>
+        <button type="button" class="jb-migration-exit" ng-click="exit()" title="{{ lang.t('Exit') }}">
+            <i class="fa-sharp fa-light fa-xmark"></i>
+        </button>
+    </div>
+
+    <!-- Progress stepper -->
+    <ul class="jb-stepper">
+        <li ng-repeat="step in getVisibleSteps() track by $index"
+            ng-class="{ 'done': isStepDone($index), 'active': isStepActive($index) }">
+            <span class="jb-stepper-dot">
+                <i ng-if="isStepDone($index)" class="fa-sharp fa-solid fa-check"></i>
+                <span ng-if="!isStepDone($index)">{{ $index + 1 }}</span>
+            </span>
+            <span class="jb-stepper-label">{{ lang.t(step) }}</span>
+        </li>
+    </ul>
+
+    <!-- Body -->
+    <div class="jb-migration-body">
+
+        <!-- Step 1: Welcome -->
+        <div ng-if="step === 1" class="jb-mig-step">
+            <div class="jb-mig-hero">
+                <span class="jb-mig-hero-icon"><i class="fa-sharp fa-light fa-route"></i></span>
+                <h3>{{ lang.t('Migrate your WordPress site') }}</h3>
+                <p>{{ lang.t('Move your site to a new host using a remote backup - without downloading or uploading backup files yourself.') }}</p>
+            </div>
+            <div class="jb-mig-compare">
+                <div class="jb-mig-smarter">
+                    <h4>{{ lang.t('How it works') }}</h4>
+                    <ol>
+                        <li>
+                            <strong>{{ lang.t('Prepare your backup on your current host') }}</strong>
+                            <div class="jb-mig-hiw-desc">{{ lang.t('Back up your site to a remote storage destination using JetBackup, then get a migration code and a passphrase.') }}</div>
+                        </li>
+                        <li>
+                            <strong>{{ lang.t('Connect your new site') }}</strong>
+                            <div class="jb-mig-hiw-desc">{{ lang.t('Install JetBackup for WordPress on your new site. Enter your migration code and passphrase to connect to the same remote storage destination.') }}</div>
+                        </li>
+                        <li>
+                            <strong>{{ lang.t('Restore your site on the new host') }}</strong>
+                            <div class="jb-mig-hiw-desc">{{ lang.t('JetBackup retrieves your backup directly from remote storage and effortlessly restores it to your new WordPress site.') }}</div>
+                        </li>
+                    </ol>
+                    <p class="jb-mig-muted">{{ lang.t('Use JetBackup Storage or another supported remote destination, such as S3-compatible storage, Google Drive, OneDrive, pCloud or Dropbox.') }}</p>
+                </div>
+            </div>
+            <p class="jb-mig-have-file">
+                {{ lang.t('Already have a JetBackup backup file on your computer? ') }}
+                <a href="#" ng-click="$event.preventDefault(); importExistingBackup()">{{ lang.t('Import a backup file instead.') }}</a>
+            </p>
+        </div>
+
+        <!-- Step 2: Hosting type -->
+        <div ng-if="step === 2" class="jb-mig-step">
+            <div class="jb-mig-step-head">
+                <span class="jb-mig-hero-icon"><i class="fa-sharp fa-light fa-server"></i></span>
+            </div>
+            <h3 class="jb-mig-q">{{ lang.t('Where are you starting from?') }}</h3>
+            <p class="jb-mig-lead">{{ lang.t('Tell us which site you\'re on so we can guide you through the right side of the migration process.') }}</p>
+            <div class="jb-mig-choices">
+                <button type="button" class="jb-mig-choice" ng-class="{ 'selected': hostingType === 'source' }"
+                        ng-click="selectHosting('source')">
+                    <span class="jb-mig-choice-icon"><i class="fa-sharp fa-light fa-plane-departure"></i></span>
+                    <span class="jb-mig-choice-title">{{ lang.t('This is my current site') }}</span>
+                    <span class="jb-mig-choice-desc">{{ lang.t('My website is here now and this is the site I want to migrate. Help me prepare it for migration to a new host.') }}</span>
+                </button>
+                <button type="button" class="jb-mig-choice" ng-class="{ 'selected': hostingType === 'destination' }"
+                        ng-click="selectHosting('destination')">
+                    <span class="jb-mig-choice-icon"><i class="fa-sharp fa-light fa-plane-arrival"></i></span>
+                    <span class="jb-mig-choice-title">{{ lang.t('This is my new site') }}</span>
+                    <span class="jb-mig-choice-desc">{{ lang.t('I\'m ready to connect to my prepared backup and migrate my website here.') }}</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 3: Remote destination (shared by both flows) -->
+        <div ng-if="stepLabel() === 'Destination'" class="jb-mig-step">
+            <div class="jb-mig-step-head">
+                <span class="jb-mig-hero-icon"><i class="fa-sharp fa-light fa-cloud"></i></span>
+            </div>
+            <h3 class="jb-mig-q" ng-if="hostingType === 'source'">{{ lang.t('Choose the destination to prepare your backup') }}</h3>
+            <h3 class="jb-mig-q" ng-if="hostingType === 'destination'">{{ lang.t('Connect the destination from the site you moved from') }}</h3>
+            <p class="jb-mig-lead" ng-if="hostingType === 'source'">
+                {{ lang.t('Select the remote destination that will carry your backup to the new site.') }}
+            </p>
+            <!-- New hosting: connect the destination by pasting a migration code (the only supported way here) -->
+            <div ng-if="hostingType === 'destination'">
+                <p class="jb-mig-lead">{{ lang.t('Paste the migration code and the passphrase that were generated on the site you moved from.') }}</p>
+
+                <!-- paste panel -->
+                <div class="jb-mig-code">
+                    <div class="jb-mig-code-head">
+                        <span class="jb-mig-code-icon"><i class="fa-sharp fa-light fa-wand-magic-sparkles"></i></span>
+                        <div>
+                            <h4>{{ lang.t('Paste your migration code') }}</h4>
+<!--                            <p>{{ lang.t('Paste the code from the site you moved from and the passphrase you chose there. Only paste a code you created.') }}</p>-->
+                        </div>
+                    </div>
+
+                    <label class="jb-mig-code-label">{{ lang.t('Migration Code') }}</label>
+                    <div class="jb-mig-code-field">
+                        <textarea rows="3" ng-model="mig.importCode" autocomplete="off" spellcheck="false"
+                                  placeholder="{{ lang.t('Paste the code from the site you moved from') }}"></textarea>
+                    </div>
+
+                    <label class="jb-mig-code-label">{{ lang.t('Passphrase') }}</label>
+                    <div class="jb-mig-code-field">
+                        <div class="jb-mig-pass-wrap">
+                            <input ng-attr-type="{{ mig.showImportPass ? 'text' : 'password' }}" ng-model="mig.importPass"
+                                   autocomplete="off" spellcheck="false"
+                                   placeholder="{{ lang.t('The passphrase you chose on the site you moved from') }}">
+                            <button type="button" class="jb-mig-eye" ng-click="mig.showImportPass = !mig.showImportPass"
+                                    title="{{ mig.showImportPass ? lang.t('Hide') : lang.t('Show') }}">
+                                <i class="fa-sharp fa-light" ng-class="mig.showImportPass ? 'fa-eye-slash' : 'fa-eye'"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div ng-if="importError" class="jb-mig-code-error">
+                        <i class="fa-sharp fa-light fa-circle-exclamation"></i> {{ importError }}
+                    </div>
+                    <p class="jb-mig-code-hint" ng-if="importing">
+                        <i class="fa-sharp fa-light fa-spinner fa-spin"></i> {{ lang.t('Connecting the destination and starting the migration...') }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Destination picker: source flow only (the new-host flow connects via migration code) -->
+            <div ng-if="hostingType === 'source'">
+
+                <!-- destination picker (hidden while a newly created destination is indexing) -->
+                <div ng-if="destReindex.state !== 'running'">
+
+                    <!-- loading -->
+                    <div ng-if="loadingDestinations" class="jb-mig-loading">
+                        <i class="fa-sharp fa-light fa-spinner fa-spin"></i> {{ lang.t('Loading destinations...') }}
+                    </div>
+
+                    <!-- existing destinations -->
+                    <div ng-if="!loadingDestinations && hasConfiguredDestination()" class="jb-mig-dest-grid">
+                        <button type="button" class="jb-mig-dest"
+                                ng-repeat="d in destinations"
+                                ng-class="{ 'selected': isDestinationSelected(d._id) }"
+                                ng-click="selectDestination(d._id)">
+                            <span class="jb-mig-dest-check"><i class="fa-sharp fa-solid fa-check"></i></span>
+                            <span class="jb-mig-dest-icon jetbackup-cloud-icon" ng-class="destIconClass(d.type)"></span>
+                            <span class="jb-mig-dest-name">{{ d.name }}</span>
+                            <span class="jb-mig-dest-type">{{ d.type }}</span>
+                        </button>
+                        <button type="button" class="jb-mig-dest jb-mig-dest-add" ng-click="createDestination()">
+                            <span class="jb-mig-dest-plus"><i class="fa-sharp fa-light fa-plus"></i></span>
+                            <span class="jb-mig-dest-name">{{ lang.t('Add a destination') }}</span>
+                        </button>
+                    </div>
+
+                    <!-- No existing destination already: JetBackup Storage & Other destination options -->
+                    <div ng-if="!loadingDestinations && !hasConfiguredDestination()" class="jb-mig-promote">
+                        <div class="jb-mig-promote-card">
+                            <span class="jb-mig-badge">{{ lang.t('Recommended') }}</span>
+                            <div class="jb-mig-promote-head">
+                                <span class="jb-mig-promote-icon"><img ng-src="{{ configuration.UI.plugin_path }}/public/images/eddie-menu.svg" alt="JetBackup" width="26" height="26" /></span>
+                                <div>
+                                    <h4>{{ lang.t('JetBackup Storage') }}</h4>
+                                    <p>{{ lang.t('Built for JetBackup - seamless integration, optimized compatibility, and the simplest migration experience.') }}</p>
+                                    <button type="button" class="jb-btn-primary" ng-click="promoteJetStorage()">
+                                        {{ lang.t('Set up JetBackup Storage') }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="jb-mig-promote-alt">
+                            <div class="jb-mig-promote-head">
+                                <span class="jb-mig-promote-icon"><i class="fa-sharp fa-solid fa-cloud"></i></span>
+                                <div>
+                                    <h4>{{ lang.t('Prefer something else?') }}</h4>
+                                    <p>{{ lang.t('You can use any supported destination: S3 Compatible, Google Drive, OneDrive, Dropbox, Box, pCloud, FTP, SFTP') }}</p>
+                                    <button type="button" class="jb-btn-outline" ng-click="createDestination()">
+                                        {{ lang.t('Connect a different remote destination') }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div><!-- /destination picker -->
+
+                <!-- Source flow: a newly created destination is being indexed - show only the progress. -->
+                <div ng-if="destReindex.state === 'running'" class="jb-mig-verify jb-mig-verify-progress">
+                    <span class="jb-mig-verify-icon warn"><i class="fa-sharp fa-light fa-circle-notch fa-spin"></i></span>
+                    <h4>{{ lang.t('Indexing this destination...') }}</h4>
+                    <div class="jb-mig-progress-track"><span ng-style="{ width: destReindex.percentage + '%' }"></span></div>
+                    <p class="jb-mig-progress-text">{{ destReindex.percentage }}% <span ng-if="destReindex.message">- {{ destReindex.message }}</span></p>
+                    <div class="jb-mig-subprogress" ng-if="destReindex.total_sub_items > 0">
+                        <div class="jb-mig-progress-track jb-mig-progress-track-sub"><span ng-style="{ width: (destReindex.sub_percentage || 0) + '%' }"></span></div>
+                        <p class="jb-mig-progress-text jb-mig-progress-text-sub">{{ destReindex.sub_percentage || 0 }}%<span ng-if="destReindex.sub_message"> - {{ destReindex.sub_message }}</span></p>
+                    </div>
+                    <p class="jb-mig-muted">{{ lang.t('Please wait for indexing to finish before continuing - this is how JetBackup finds the backups on this destination.') }}</p>
+                </div>
+
+            </div><!-- /manual selection -->
+        </div>
+
+        <!-- ============ SOURCE FLOW ============ -->
+
+        <!-- Progress: the backend runs reindex -> migration backup automatically; this step observes it -->
+        <div ng-if="stepLabel() === 'Progress'" class="jb-mig-step">
+            <div class="jb-mig-step-head">
+                <span class="jb-mig-hero-icon"><i class="fa-sharp fa-light fa-shield-check"></i></span>
+            </div>
+            <h3 class="jb-mig-q">{{ lang.t('Preparing your migration backup') }}</h3>
+
+            <!-- starting -->
+            <div ng-if="!migration && !migError" class="jb-mig-loading">
+                <i class="fa-sharp fa-light fa-spinner fa-spin"></i> {{ lang.t('Starting...') }}
+            </div>
+
+            <!-- running: reindex or backup (auto-advances to Summary once ready) -->
+            <div ng-if="migration && migration.status === 'running'" class="jb-mig-verify jb-mig-verify-progress">
+                <span class="jb-mig-verify-icon warn"><i class="fa-sharp fa-light fa-circle-notch fa-spin"></i></span>
+                <h4 ng-if="migration.stage === 'reindex'">{{ lang.t('Indexing the destination...') }}</h4>
+                <h4 ng-if="migration.stage === 'backup'">{{ lang.t('Backing up your site...') }}</h4>
+                <div class="jb-mig-progress-track"><span ng-style="{ width: (migration.task.percentage || 0) + '%' }"></span></div>
+                <p class="jb-mig-progress-text">{{ migration.task.percentage || 0 }}% <span ng-if="migration.task.message">- {{ migration.task.message }}</span></p>
+                <div class="jb-mig-subprogress" ng-if="migration.task.total_sub_items > 0">
+                    <div class="jb-mig-progress-track jb-mig-progress-track-sub"><span ng-style="{ width: (migration.task.sub_percentage || 0) + '%' }"></span></div>
+                    <p class="jb-mig-progress-text jb-mig-progress-text-sub">{{ migration.task.sub_percentage || 0 }}%<span ng-if="migration.task.sub_message"> - {{ migration.task.sub_message }}</span></p>
+                </div>
+                <p class="jb-mig-muted">{{ lang.t('This runs in the background - you can close this window and come back later.') }}</p>
+            </div>
+
+            <!-- failed -->
+            <div ng-if="(migration && migration.status === 'failed') || migError" class="jb-mig-verify">
+                <span class="jb-mig-verify-icon err"><i class="fa-sharp fa-light fa-circle-xmark"></i></span>
+                <h4>{{ lang.t('The migration could not be prepared') }}</h4>
+                <p class="jb-mig-muted">{{ (migration && migration.error) || migError }}</p>
+                <button type="button" class="jb-btn-primary" ng-click="retryMigration()">
+                    <i class="fa-sharp fa-light fa-rotate-right"></i> {{ lang.t('Try again') }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary: ready message + backup line + auto-generated passphrase & migration code -->
+        <div ng-if="stepLabel() === 'Summary'" class="jb-mig-step">
+
+            <!-- normal summary (hidden while the Done confirmation is showing) -->
+            <div ng-if="!doneConfirm">
+                <!-- compact header: "ready" + backup details on one line -->
+                <div class="jb-mig-hero jb-mig-hero-tight">
+                    <span class="jb-mig-hero-icon jb-mig-hero-success"><i class="fa-sharp fa-light fa-plane-departure"></i></span>
+                    <h3>{{ lang.t('Your site is ready to migrate') }}</h3>
+                    <p ng-if="migration && migration.snapshot_name">
+                        {{ lang.t('Full backup stored on %s', selectedDestination().name) }}<span ng-if="migration.backup_created"> &middot; {{ lang.d(migration.backup_created) }}</span>
+                    </p>
+                </div>
+
+                <!-- generating -->
+                <div ng-if="generatingCode" class="jb-mig-verify jb-mig-verify-progress">
+                    <span class="jb-mig-verify-icon warn"><i class="fa-sharp fa-light fa-circle-notch fa-spin"></i></span>
+                    <h4>{{ lang.t('Generating your migration code...') }}</h4>
+                </div>
+
+                <!-- error -->
+                <div ng-if="codeError && !generatingCode" class="jb-mig-verify">
+                    <span class="jb-mig-verify-icon err"><i class="fa-sharp fa-light fa-circle-xmark"></i></span>
+                    <h4>{{ lang.t('We couldn\'t generate your migration code') }}</h4>
+                    <p class="jb-mig-muted">{{ codeError }}</p>
+                    <button type="button" class="jb-btn-primary" ng-click="regenerateMigrationCode()">
+                        <i class="fa-sharp fa-light fa-rotate-right"></i> {{ lang.t('Try again') }}
+                    </button>
+                </div>
+
+                <!-- the deliverable: passphrase + migration code -->
+                <div ng-if="migrationCode && !generatingCode" class="jb-mig-code">
+                    <p class="jb-mig-code-lead">{{ lang.t('Copy or download both - you\'ll paste them on the new site to finish the migration.') }}</p>
+
+                    <label class="jb-mig-code-label">{{ lang.t('Migration Code') }}</label>
+                    <div class="jb-mig-code-field">
+                        <textarea readonly rows="3" ng-model="migrationCode"></textarea>
+                        <button type="button" class="jb-btn-outline" ng-click="copyText(migrationCode, 'code')">
+                            <i class="fa-sharp fa-light" ng-class="codeCopied ? 'fa-check' : 'fa-copy'"></i>
+                            {{ codeCopied ? lang.t('Copied') : lang.t('Copy') }}
+                        </button>
+                        <button type="button" class="jb-btn-outline" ng-click="downloadMigrationCode()">
+                            <i class="fa-sharp fa-light" ng-class="codeDownloaded ? 'fa-check' : 'fa-download'"></i>
+                            {{ codeDownloaded ? lang.t('Downloaded') : lang.t('Download') }}
+                        </button>
+                    </div>
+
+                    <label class="jb-mig-code-label">{{ lang.t('Passphrase') }}</label>
+                    <div class="jb-mig-code-field">
+                        <input readonly ng-model="mig.passphrase" autocomplete="off" spellcheck="false">
+                        <button type="button" class="jb-btn-outline" ng-click="copyText(mig.passphrase, 'pass')">
+                            <i class="fa-sharp fa-light" ng-class="passCopied ? 'fa-check' : 'fa-copy'"></i>
+                            {{ passCopied ? lang.t('Copied') : lang.t('Copy') }}
+                        </button>
+                    </div>
+
+                    <p class="jb-mig-code-warn">
+                        <i class="fa-sharp fa-light fa-triangle-exclamation" style="padding-top: 5px;"></i>
+                        <strong>{{ lang.t('Save both now - the passphrase is never stored and won\'t be shown again. Without it the migration code can\'t be used.') }}</strong>
+                    </p>
+
+                    <details class="jb-mig-next-details">
+                        <summary>{{ lang.t('What happens on the new site?') }}</summary>
+                        <ol>
+                            <li>{{ lang.t('Log in to your new site and install JetBackup for WordPress.') }}</li>
+                            <li>{{ lang.t('Open the migration wizard and choose "This is my new site".') }}</li>
+                            <li>{{ lang.t('Paste the migration code and passphrase to restore.') }}</li>
+                        </ol>
+                    </details>
+                </div>
+            </div>
+
+            <!-- Done confirmation - guards against closing before saving the code/passphrase -->
+            <div ng-if="doneConfirm" class="jb-mig-done-confirm">
+                <span class="jb-mig-done-icon"><i class="fa-sharp fa-light fa-shield-halved"></i></span>
+                <h3>{{ lang.t('Did you save your passphrase and migration code?') }}</h3>
+                <p>{{ lang.t('You\'ll need BOTH on the new site to finish the migration. The passphrase is never stored and can\'t be shown again - if you lose it, you\'ll have to start the migration over.') }}</p>
+                <div class="jb-mig-done-actions">
+                    <button type="button" class="jb-btn-outline" ng-click="dismissDone()">
+                        <i class="fa-sharp fa-light fa-arrow-left"></i> {{ lang.t('No, let me save them') }}
+                    </button>
+                    <button type="button" class="jb-btn-primary" ng-click="finish()">
+                        <i class="fa-sharp fa-light fa-check"></i> {{ lang.t('Yes, I saved them') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ NEW-HOSTING FLOW ============ -->
+
+        <!-- Backup: reindex (forced cross-domain) + detect + choose a backup - all in one step -->
+        <div ng-if="stepLabel() === 'Find Backup'" class="jb-mig-step">
+            <div class="jb-mig-step-head">
+                <span class="jb-mig-hero-icon"><i class="fa-sharp fa-light fa-box-open"></i></span>
+            </div>
+            <h3 class="jb-mig-q">{{ lang.t('Find your site backup') }}</h3>
+
+            <!-- Paste v2 flow: observe the backend destination migration (reindex -> restore) -->
+            <div ng-if="usingDestMigration && !migration && !migError" class="jb-mig-loading">
+                <i class="fa-sharp fa-light fa-spinner fa-spin"></i> {{ lang.t('Starting...') }}
+            </div>
+            <div ng-if="usingDestMigration && migration && migration.status === 'running'" class="jb-mig-verify jb-mig-verify-progress">
+                <span class="jb-mig-verify-icon warn"><i class="fa-sharp fa-light fa-circle-notch fa-spin"></i></span>
+                <h4 ng-if="migration.stage === 'dest_reindex'">{{ lang.t('Indexing the destination...') }}</h4>
+                <h4 ng-if="migration.stage === 'dest_restore'">{{ lang.t('Preparing your restore...') }}</h4>
+                <div class="jb-mig-progress-track"><span ng-style="{ width: (migration.task.percentage || 0) + '%' }"></span></div>
+                <p class="jb-mig-progress-text">{{ migration.task.percentage || 0 }}% <span ng-if="migration.task.message">- {{ migration.task.message }}</span></p>
+                <div class="jb-mig-subprogress" ng-if="migration.task.total_sub_items > 0">
+                    <div class="jb-mig-progress-track jb-mig-progress-track-sub"><span ng-style="{ width: (migration.task.sub_percentage || 0) + '%' }"></span></div>
+                    <p class="jb-mig-progress-text jb-mig-progress-text-sub">{{ migration.task.sub_percentage || 0 }}%<span ng-if="migration.task.sub_message"> - {{ migration.task.sub_message }}</span></p>
+                </div>
+                <p class="jb-mig-muted">{{ lang.t('This runs in the background - you can close this window and come back later.') }}</p>
+                <div class="jb-mig-ready-actions" ng-if="!cancelConfirm">
+                    <button type="button" class="jb-btn-outline" ng-click="requestCancel()">
+                        <i class="fa-sharp fa-light fa-xmark"></i> {{ lang.t('Cancel migration') }}
+                    </button>
+                </div>
+                <div class="jb-mig-cancel-confirm" ng-if="cancelConfirm">
+                    <p class="jb-mig-muted"><i class="fa-sharp fa-light fa-triangle-exclamation"></i> {{ lang.t('Cancel this migration? The current restore will be stopped. You can start over afterwards.') }}</p>
+                    <div class="jb-mig-ready-actions">
+                        <button type="button" class="jb-btn-outline" ng-click="dismissCancel()">{{ lang.t('Keep migrating') }}</button>
+                        <button type="button" class="jb-btn-primary" ng-click="abortMigration()">
+                            <i class="fa-sharp fa-light fa-check"></i> {{ lang.t('Yes, cancel') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div ng-if="usingDestMigration && ((migration && migration.status === 'failed') || migError)" class="jb-mig-verify">
+                <span class="jb-mig-verify-icon err"><i class="fa-sharp fa-light fa-circle-xmark"></i></span>
+                <h4>{{ lang.t('We couldn\'t prepare your migration') }}</h4>
+                <p class="jb-mig-muted">{{ (migration && migration.error) || migError }}</p>
+                <div class="jb-mig-verify-actions" ng-if="!cancelConfirm">
+                    <button type="button" class="jb-btn-outline" ng-click="requestCancel()">
+                        <i class="fa-sharp fa-light fa-xmark"></i> {{ lang.t('Cancel migration') }}
+                    </button>
+                    <button type="button" class="jb-btn-primary" ng-click="retryDestMigration()">
+                        <i class="fa-sharp fa-light fa-rotate-right"></i> {{ lang.t('Try again') }}
+                    </button>
+                </div>
+                <div class="jb-mig-cancel-confirm" ng-if="cancelConfirm">
+                    <p class="jb-mig-muted"><i class="fa-sharp fa-light fa-triangle-exclamation"></i> {{ lang.t('Cancel this migration? You can start over afterwards.') }}</p>
+                    <div class="jb-mig-ready-actions">
+                        <button type="button" class="jb-btn-outline" ng-click="dismissCancel()">{{ lang.t('No, go back') }}</button>
+                        <button type="button" class="jb-btn-primary" ng-click="abortMigration()">
+                            <i class="fa-sharp fa-light fa-check"></i> {{ lang.t('Yes, cancel') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- reindexing (auto-started on entering the step) -->
+            <div ng-if="setupState === 'reindexing'" class="jb-mig-verify jb-mig-verify-progress">
+                <span class="jb-mig-verify-icon warn"><i class="fa-sharp fa-light fa-circle-notch fa-spin"></i></span>
+                <h4>{{ lang.t('Looking for complete backups...') }}</h4>
+                <div class="jb-mig-progress-track"><span ng-style="{ width: reindexProgress.percentage + '%' }"></span></div>
+                <p class="jb-mig-progress-text">{{ reindexProgress.percentage }}% <span ng-if="reindexProgress.message">- {{ reindexProgress.message }}</span></p>
+                <div class="jb-mig-subprogress" ng-if="reindexProgress.total_sub_items > 0">
+                    <div class="jb-mig-progress-track jb-mig-progress-track-sub"><span ng-style="{ width: (reindexProgress.sub_percentage || 0) + '%' }"></span></div>
+                    <p class="jb-mig-progress-text jb-mig-progress-text-sub">{{ reindexProgress.sub_percentage || 0 }}%<span ng-if="reindexProgress.sub_message"> - {{ reindexProgress.sub_message }}</span></p>
+                </div>
+                <p class="jb-mig-muted">{{ lang.t('Includes backups made for another domain - that\'s normal when you move sites. This can take a few minutes.') }}</p>
+            </div>
+
+            <!-- detecting -->
+            <div ng-if="setupState === 'detecting'" class="jb-mig-loading">
+                <i class="fa-sharp fa-light fa-spinner fa-spin"></i> {{ lang.t('Looking for backups...') }}
+            </div>
+
+            <!-- done: backups found -->
+            <div ng-if="setupState === 'done' && detectedBackups.length" class="jb-mig-verify jb-mig-verify-ok">
+                <div class="jb-mig-found">
+                    <span class="jb-mig-verify-icon ok"><i class="fa-sharp fa-solid fa-circle-check"></i></span>
+                    <h4>{{ lang.t('%s backup(s) found', detectedBackups.length) }}</h4>
+                    <p class="jb-mig-muted" ng-if="backupSourceUrl && !multipleSourceHosts">{{ lang.t('Backups from') }} <strong>{{ backupSourceUrl }}</strong></p>
+                    <p class="jb-mig-muted" ng-if="multipleSourceHosts">{{ lang.t('These backups come from %s different sites - each backup\'s source is shown below.', backupSourceCount) }}</p>
+                    <p class="jb-mig-muted">{{ lang.t('Pick one. A complete backup (files + database) will become this site.') }}</p>
+                </div>
+                <ul class="jb-mig-backup-list">
+                    <li ng-repeat="b in detectedBackups">
+                        <span class="jb-mig-backup-icon"><i class="fa-sharp fa-light fa-box-archive"></i></span>
+                        <span class="jb-mig-backup-info">
+                            <strong>{{ b.name }}</strong>
+                            <span class="jb-mig-backup-sub">
+                                <span ng-if="b.created">{{ lang.d(b.created) }}</span>
+                                <span ng-if="multipleSourceHosts && b.params.site_url" class="jb-mig-backup-host"> - {{ b.params.site_url }}</span>
+                            </span>
+                        </span>
+                        <button type="button" class="jb-btn-primary" ng-click="restoreNow(b)" ng-disabled="restoring">
+                            <i class="fa-sharp fa-light" ng-class="restoring ? 'fa-spinner fa-spin' : 'fa-rotate-left'"></i> {{ lang.t('Migrate here') }}
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- done: no backups -->
+            <div ng-if="setupState === 'done' && !detectedBackups.length" class="jb-mig-verify">
+                <span class="jb-mig-verify-icon warn"><i class="fa-sharp fa-light fa-circle-exclamation"></i></span>
+                <h4>{{ lang.t('No complete backup on this destination') }}</h4>
+                <p class="jb-mig-muted">{{ lang.t('Check that this is the same destination you used on the site you moved from, then scan again.') }}</p>
+                <button type="button" class="jb-btn-outline" ng-click="startSetup()">
+                    <i class="fa-sharp fa-light fa-rotate-right"></i> {{ lang.t('Scan again') }}
+                </button>
+            </div>
+
+            <!-- failed -->
+            <div ng-if="setupState === 'failed'" class="jb-mig-verify">
+                <span class="jb-mig-verify-icon err"><i class="fa-sharp fa-light fa-circle-xmark"></i></span>
+                <h4>{{ lang.t('We couldn\'t finish looking for backups.') }}</h4>
+                <p class="jb-mig-muted">{{ lang.t('Try again.') }}</p>
+                <button type="button" class="jb-btn-primary" ng-click="startSetup()">
+                    <i class="fa-sharp fa-light fa-rotate-right"></i> {{ lang.t('Try again') }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Restore (final step): pre-restore progress + complete restore -->
+        <div ng-if="stepLabel() === 'Migrate'" class="jb-mig-step">
+
+            <!-- destination migration: ready to complete / completed -->
+            <div ng-if="usingDestMigration && migration && migration.status === 'ready'" class="jb-mig-hero">
+                <span class="jb-mig-hero-icon jb-mig-hero-success"><i class="fa-sharp fa-solid fa-circle-check"></i></span>
+                <h3>{{ lang.t('Ready to Migrate') }}</h3>
+                <p>{{ lang.t('A new browser tab opens to run the restore. If nothing opened, click "Migrate Now".') }}</p>
+                <div class="jb-mig-ready-actions" ng-if="!cancelConfirm">
+                    <button type="button" class="jb-btn-outline" ng-click="requestCancel()">
+                        <i class="fa-sharp fa-light fa-xmark"></i> {{ lang.t('Cancel migration') }}
+                    </button>
+                </div>
+                <div class="jb-mig-cancel-confirm" ng-if="cancelConfirm">
+                    <p class="jb-mig-muted"><i class="fa-sharp fa-light fa-triangle-exclamation"></i> {{ lang.t('Cancel this migration? The current restore will be stopped. You can start over afterwards.') }}</p>
+                    <div class="jb-mig-ready-actions">
+                        <button type="button" class="jb-btn-outline" ng-click="dismissCancel()">{{ lang.t('Keep migrating') }}</button>
+                        <button type="button" class="jb-btn-primary" ng-click="abortMigration()">
+                            <i class="fa-sharp fa-light fa-check"></i> {{ lang.t('Yes, cancel') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div ng-if="usingDestMigration && migration && migration.status === 'completed'" class="jb-mig-hero">
+                <span class="jb-mig-hero-icon jb-mig-hero-success"><i class="fa-sharp fa-light fa-plane-arrival"></i></span>
+                <h3>{{ lang.t('Migration complete') }}</h3>
+                <p>{{ lang.t('Your website is now on this site.') }}</p>
+            </div>
+            <div ng-if="usingDestMigration && migration && (migration.status === 'failed' || migration.status === 'aborted')" class="jb-mig-verify">
+                <span class="jb-mig-verify-icon err"><i class="fa-sharp fa-light fa-circle-xmark"></i></span>
+                <h4 ng-if="migration.status === 'failed'">{{ lang.t('The restore didn\'t finish') }}</h4>
+                <h4 ng-if="migration.status === 'aborted'">{{ lang.t('Migration canceled') }}</h4>
+                <p class="jb-mig-muted" ng-if="migration.error">{{ migration.error }}</p>
+                <div class="jb-mig-verify-actions" ng-if="!cancelConfirm">
+                    <button type="button" class="jb-btn-outline" ng-click="requestCancel()">
+                        <i class="fa-sharp fa-light fa-xmark"></i> {{ lang.t('Cancel migration') }}
+                    </button>
+                    <button type="button" class="jb-btn-primary" ng-click="retryDestMigration()">
+                        <i class="fa-sharp fa-light fa-rotate-right"></i> {{ lang.t('Try again') }}
+                    </button>
+                </div>
+                <div class="jb-mig-cancel-confirm" ng-if="cancelConfirm">
+                    <p class="jb-mig-muted"><i class="fa-sharp fa-light fa-triangle-exclamation"></i> {{ lang.t('Cancel this migration? You can start over afterwards.') }}</p>
+                    <div class="jb-mig-ready-actions">
+                        <button type="button" class="jb-btn-outline" ng-click="dismissCancel()">{{ lang.t('No, go back') }}</button>
+                        <button type="button" class="jb-btn-primary" ng-click="abortMigration()">
+                            <i class="fa-sharp fa-light fa-check"></i> {{ lang.t('Yes, cancel') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- pre-restore running -->
+            <div ng-if="restoreState === 'running'" class="jb-mig-verify jb-mig-verify-progress">
+                <span class="jb-mig-verify-icon warn"><i class="fa-sharp fa-light fa-circle-notch fa-spin"></i></span>
+                <h4>{{ lang.t('Preparing your migration...') }}</h4>
+                <div class="jb-mig-progress-track"><span ng-style="{ width: restoreProgress.percentage + '%' }"></span></div>
+                <p class="jb-mig-progress-text">{{ restoreProgress.percentage }}% <span ng-if="restoreProgress.message">- {{ restoreProgress.message }}</span></p>
+                <div class="jb-mig-subprogress" ng-if="restoreProgress.total_sub_items > 0">
+                    <div class="jb-mig-progress-track jb-mig-progress-track-sub"><span ng-style="{ width: (restoreProgress.sub_percentage || 0) + '%' }"></span></div>
+                    <p class="jb-mig-progress-text jb-mig-progress-text-sub">{{ restoreProgress.sub_percentage || 0 }}%<span ng-if="restoreProgress.sub_message"> - {{ restoreProgress.sub_message }}</span></p>
+                </div>
+                <p class="jb-mig-muted">{{ lang.t('This can take a while for large sites. You can leave this window open.') }}</p>
+            </div>
+
+            <!-- pre-restore ready -> complete restore -->
+            <div ng-if="restoreState === 'ready'" class="jb-mig-hero">
+                <span class="jb-mig-hero-icon jb-mig-hero-success"><i class="fa-sharp fa-solid fa-circle-check"></i></span>
+                <h3>{{ lang.t('Ready to Migrate') }}</h3>
+                <p>{{ lang.t('This opens a new browser tab to finish.') }}</p>
+            </div>
+
+            <!-- restore finished on its own (no external step needed) -->
+            <div ng-if="restoreState === 'done'" class="jb-mig-hero">
+                <span class="jb-mig-hero-icon jb-mig-hero-success"><i class="fa-sharp fa-light fa-plane-arrival"></i></span>
+                <h3>{{ lang.t('Migration complete') }}</h3>
+                <p>{{ lang.t('Your website is now on this site.') }}</p>
+            </div>
+
+            <!-- pre-restore failed -->
+            <div ng-if="restoreState === 'failed'" class="jb-mig-verify">
+                <span class="jb-mig-verify-icon err"><i class="fa-sharp fa-light fa-circle-xmark"></i></span>
+                <h4>{{ lang.t('The migration didn\'t finish') }}</h4>
+                <p class="jb-mig-muted">{{ lang.t('Try again.') }}</p>
+            </div>
+
+            <!-- Only the failed state needs an in-step action; the ready-state Complete Restore
+                 lives in the footer (replacing Next). -->
+            <div class="jb-mig-ready-actions" ng-if="restoreState === 'failed'">
+                <button type="button" class="jb-btn-primary" ng-click="goToQueue()">
+<!--                    TODO: Maybe change Open Queue Terminology-->
+                    <i class="fa-sharp fa-light fa-list-check"></i> {{ lang.t('Open Queue') }}
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer navigation -->
+    <div class="jb-migration-footer">
+        <button type="button" class="jb-btn-outline" ng-click="back()" ng-disabled="backDisabled()" ng-style="{ visibility: step === 1 ? 'hidden' : 'visible' }">
+            <i class="fa-sharp fa-light fa-arrow-left"></i> {{ lang.t('Back') }}
+        </button>
+        <div class="jb-migration-footer-right">
+            <span class="jb-migration-progress-text">{{ lang.t('Step') }} {{ step }} {{ lang.t('of') }} {{ getVisibleSteps().length }}</span>
+            <!-- On the final Restore step, once the pre-restore is ready, Next becomes Complete Restore. -->
+            <button type="button" class="jb-btn-primary"
+                    ng-if="canMigrateNow()"
+                    ng-click="migrateNow()">
+                <i class="fa-sharp fa-light fa-flag-checkered"></i> {{ lang.t('Migrate Now') }}
+            </button>
+            <!-- Source Summary: Done replaces Next; enabled only once the code + passphrase have arrived. -->
+            <button type="button" class="jb-btn-primary"
+                    ng-if="isSummary() && !doneConfirm"
+                    ng-click="requestDone()"
+                    ng-disabled="!summaryReady()"
+                    title="{{ !summaryReady() ? lang.t('Wait for your passphrase and migration code to be generated') : '' }}">
+                <i class="fa-sharp fa-light fa-check"></i> {{ lang.t('Done') }}
+            </button>
+            <button type="button" class="jb-btn-primary"
+                    ng-if="!canMigrateNow() && !isSummary()"
+                    ng-click="next()"
+                    ng-disabled="!canNext() || step === totalSteps()">
+                {{ lang.t(nextLabel()) }} <i class="fa-sharp fa-light fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+</div>
